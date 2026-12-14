@@ -344,7 +344,7 @@ function grid(n){
  const N=col,rows=[],mk=()=>Array(N).fill(null),c=cellsOf(n),gap=new Set();
  const r0=mk();r0[0]={v:'放學搭車名單　星期'+DN[n]+'（'+md(n)+'）',cs:N,t:'title'};rows.push(r0);
  const lvNames=[],seen=new Set();
- const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id))});return ok};
+ const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id)+(codeOf(id,n)?' '+codeOf(id,n):''))});return ok};
  for(const sl of LAY.slots){
   const tr=mk();tr[0]={v:slabel(sl,n),cs:N,t:'slot'};rows.push(tr);
   const hr=mk(),sr=mk();let maxL=0;const lists={};
@@ -362,7 +362,7 @@ function grid(n){
 function rocDate(n){const d=dateOf(n);return (d.getFullYear()-1911)+' 年 '+(d.getMonth()+1)+' 月 '+d.getDate()+' 日（星期'+DN[n]+'）'}
 function gridHTML(n){
  const c=cellsOf(n),lvNames=[],seen=new Set();
- const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id))});return ok};
+ const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id)+(codeOf(id,n)?' '+codeOf(id,n):''))});return ok};
  const cars=[...new Set(LAY.slots.flatMap(s=>s.cars.map(x=>x.c)))];
  const w={};cars.forEach(cc=>w[cc]=Math.max(1,...LAY.slots.map(s=>(s.cars.find(x=>x.c===cc)||{stops:[]}).stops.length)));
  const D=LAY.slots.map(sl=>{
@@ -391,7 +391,7 @@ function printDays(days){printHTML(buildHTML(days))}
 function loadJS(u){return new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function dayModel(n){
  const c=cellsOf(n),lvNames=[],seen=new Set();
- const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id))});return ok};
+ const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id)+(codeOf(id,n)?' '+codeOf(id,n):''))});return ok};
  const cars=[...new Set(LAY.slots.flatMap(s=>s.cars.map(x=>x.c)))];
  const w={};cars.forEach(cc=>w[cc]=Math.max(1,...LAY.slots.map(s=>(s.cars.find(x=>x.c===cc)||{stops:[]}).stops.length)));
  const D=LAY.slots.map(sl=>{
