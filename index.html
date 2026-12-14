@@ -388,16 +388,62 @@ function buildHTML(days){const fit='function fit(){var r=document.getElementById
  return html}
 function printDays(days){printHTML(buildHTML(days))}
 function loadJS(u){return new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function dayModel(n){
+ const c=cellsOf(n),lvNames=[],seen=new Set();
+ const keep=ids=>{const ok=[];ids.filter(id=>S[id]).forEach(id=>{const lv=onLeave(id,n);if(lv){if(!seen.has(id)){seen.add(id);lvNames.push(nm(id)+(lv.reason?'（'+lv.reason+'）':''))}}else ok.push(nm(id))});return ok};
+ const cars=[...new Set(LAY.slots.flatMap(s=>s.cars.map(x=>x.c)))];
+ const w={};cars.forEach(cc=>w[cc]=Math.max(1,...LAY.slots.map(s=>(s.cars.find(x=>x.c===cc)||{stops:[]}).stops.length)));
+ const D=LAY.slots.map(sl=>{
+  const lists={},nc={},used={},pick={};
+  sl.cars.forEach(cr=>{used[cr.c]=cr.stops.length;cr.stops.forEach(st=>{const k=cr.c+'|'+st;lists[k]=keep(c[sl.k+'|'+cr.c+'|'+st]||[]);nc[k]=1});if(sl.pick)pick[cr.c]=keep(c[sl.k+'|'+cr.c+'|家接']||[])});
+  const rowsOf=k=>Math.ceil(lists[k].length/nc[k]);
+  for(let g=0;g<12;g++){const ks=Object.keys(lists).sort((a,b)=>rowsOf(b)-rowsOf(a));const k=ks[0];if(!k||rowsOf(k)<=5)break;const cc=k.split('|')[0];if(used[cc]>=Math.min(w[cc]+1,4))break;nc[k]++;used[cc]++}
+  const nrow=Math.max(1,...Object.keys(lists).map(rowsOf))+1;
+  return {sl,lists,nc,used,rowsOf,nrow,pick}});
+ const fw={};cars.forEach(cc=>fw[cc]=Math.max(1,...D.map(d=>d.used[cc]||0)));
+ return {cars,fw,D,lvNames};
+}
+function drawDay(n){
+ const M=dayModel(n),K=3,PW=794,PH=1123,mg=36,W=PW-2*mg;
+ const cv=document.createElement('canvas');cv.width=PW*K;cv.height=PH*K;const x=cv.getContext('2d');x.scale(K,K);
+ x.fillStyle='#fff';x.fillRect(0,0,PW,PH);x.fillStyle='#000';x.strokeStyle='#000';
+ const F='"PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC","Heiti TC",sans-serif';
+ const font=(sz,b)=>{x.font=(b?'700 ':'400 ')+sz+'px '+F};
+ const txt=(t,px,py,maxw,sz,b,al)=>{t=String(t||'');font(sz,b);while(x.measureText(t).width>maxw&&sz>7){sz-=0.5;font(sz,b)}x.textAlign=al||'center';x.textBaseline='middle';x.fillText(t,px,py)};
+ const ln=(a,b,c2,d,lw,col)=>{x.beginPath();x.lineWidth=lw;x.strokeStyle=col||'#000';x.moveTo(a,b);x.lineTo(c2,d);x.stroke()};
+ const TH=52,SH=30,CH=28,STH=24,PKH=28,GAP=14,FT=26;
+ let rows=0,fixed=TH+FT;M.D.forEach(d=>{rows+=d.nrow;fixed+=SH+CH+STH+(d.sl.pick?PKH:0)+GAP});
+ const rh=Math.max(18,Math.min(42,(PH-2*mg-fixed)/rows)),nsz=Math.min(17,rh*0.66);
+ let y=mg;
+ txt('放學搭車名單',mg,y+20,W*0.6,32,true,'left');txt(rocDate(n),mg+W,y+26,W*0.4,17,true,'right');
+ y+=TH-8;ln(mg,y,mg+W,y,2);y+=8;
+ const gx=14,nC=M.cars.length,units=M.cars.reduce((a,cc)=>a+M.fw[cc],0),uw=(W-gx*(nC-1))/units;
+ for(const d of M.D){
+  txt(slabel(d.sl,n),mg+2,y+SH/2,W,19,true,'left');ln(mg,y+SH-3,mg+W,y+SH-3,1.2);y+=SH;
+  const bh=CH+STH+d.nrow*rh+(d.sl.pick?PKH:0);let cx=mg;
+  for(const cc of M.cars){const cw=M.fw[cc]*uw,cr=d.sl.cars.find(z=>z.c===cc);
+   if(cr){const cols=d.used[cc],colw=cw/cols;
+    x.fillStyle='#efefef';x.fillRect(cx,y,cw,CH);x.fillStyle='#000';txt(cc+' 車',cx+cw/2,y+CH/2+1,cw-8,16,true);
+    let yy=y+CH,col=0;
+    for(const st of cr.stops){const k=cc+'|'+st,span=d.nc[k];txt(st,cx+(col+span/2)*colw,yy+STH/2+1,span*colw-6,13.5,true);
+     const L=d.lists[k],R=d.rowsOf(k)||1;
+     for(let q=0;q<span;q++)for(let j=0;j<R;j++){const v=L[q*R+j];if(v)txt(v,cx+(col+q+.5)*colw,yy+STH+j*rh+rh/2+1,colw-6,nsz,false)}
+     if(col)ln(cx+col*colw,yy,cx+col*colw,yy+STH,0.6,'#777');col+=span}
+    for(let q=1;q<cols;q++)ln(cx+q*colw,yy+STH,cx+q*colw,yy+STH+d.nrow*rh,0.6,'#777');
+    ln(cx,yy,cx+cw,yy,0.8,'#444');ln(cx,yy+STH,cx+cw,yy+STH,1,'#333');
+    for(let j=1;j<d.nrow;j++)ln(cx,yy+STH+j*rh,cx+cw,yy+STH+j*rh,0.6,'#888');
+    if(d.sl.pick){const py=yy+STH+d.nrow*rh;ln(cx,py,cx+cw,py,1,'#333');const lab=tOf(d.sl,n)+' 家裡接：';font(13,true);const lw=x.measureText(lab).width;txt(lab,cx+6,py+PKH/2+1,cw-12,13,true,'left');txt((d.pick[cc]||[]).join('、'),cx+8+lw,py+PKH/2+1,cw-16-lw,13,false,'left')}
+    x.lineWidth=1.2;x.strokeStyle='#333';x.strokeRect(cx,y,cw,bh)}
+   cx+=cw+gx}
+  y+=bh+GAP}
+ const t=new Date();txt('請假：'+(M.lvNames.length?M.lvNames.join('、'):'無'),mg,y+10,W*0.75,13,false,'left');txt('製表日期：'+(t.getFullYear()-1911)+'/'+(t.getMonth()+1)+'/'+t.getDate(),mg+W,y+10,W*0.25,12,false,'right');
+ return cv}
 async function pdfDays(days){const m=$('#dmsg');m.textContent='產生 PDF 中，請稍等…';
- try{await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e){m.textContent='PDF 元件載入失敗，請再試一次';return}
- const html=buildHTML(days).replace('setTimeout(function(){window.print()},400)','0').replace('@media screen{','@media (max-width:1px){');
- const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;background:#fff';
- const loaded=new Promise(r=>f.onload=r);f.srcdoc=html;document.body.appendChild(f);
- try{await loaded;const doc=f.contentDocument;if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;await new Promise(r=>setTimeout(r,300));
-  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const pages=[...doc.querySelectorAll('.pg')];
-  for(let i=0;i<pages.length;i++){const c=await html2canvas(pages[i],{scale:2.5,backgroundColor:'#ffffff',windowWidth:doc.documentElement.scrollWidth});let w=190,h=c.height/c.width*190;if(h>277){w=w*277/h;h=277}if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',10+(190-w)/2,10,w,h)}
+ try{await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e){m.textContent='PDF 元件載入失敗，請再試一次';return}
+ try{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  days.forEach((n,i)=>{if(i)pdf.addPage();pdf.addImage(drawDay(n).toDataURL('image/jpeg',0.93),'JPEG',0,0,210,297)});
   const d=dateOf(days[0]);save('放學搭車名單_'+(days.length===1?(d.getMonth()+1)+'月'+d.getDate()+'日週'+DN[days[0]]:wk+'整週')+'.pdf',pdf.output('blob'))
- }catch(e){console.error(e);m.textContent='PDF 產生失敗，請再試一次'}finally{f.remove()}}
+ }catch(e){console.error(e);m.textContent='PDF 產生失敗，請再試一次'}}
 $('#fday').onclick=()=>pdfDays([day]);$('#fweek').onclick=()=>pdfDays([1,2,3,4,5]);
 $('#pday').onclick=()=>printDays([day]);$('#pweek').onclick=()=>printDays([1,2,3,4,5]);
 function save(fn,data){const b=data instanceof Blob?data:new Blob([data],{type:'text/html'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);$('#dmsg').textContent='已下載：'+fn}
