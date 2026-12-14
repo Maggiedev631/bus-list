@@ -57,11 +57,12 @@ nav button.on{background:var(--mgs);color:var(--ink);font-weight:700}
 <div class="hin">
  <div class="top">
   <div><h1>放學搭車名單</h1><div id="status">請先登入</div><div class="mute" style="margin-top:4px"><span id="who"></span> <button id="logout" hidden style="min-height:32px;padding:0 10px;font-size:14px">登出</button></div></div>
-  <div class="gs"><input id="gq" type="search" placeholder="搜尋學生：看他搭哪一車、改備註" name="search_q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><div id="gres" class="gres" hidden></div></div>
+ 
  </div>
  <div class="wkbar">
   <button id="wprev" aria-label="上一週">◀</button><span class="lbl" id="wlbl"></span><button id="wnext" aria-label="下一週">▶</button>
   <button id="wthis">本週</button><button id="wcopy">從上週複製</button>
+  <div class="gs"><input id="gq" type="search" placeholder="搜尋學生：看他搭哪一車、改備註" name="search_q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><div id="gres" class="gres" hidden></div></div>
  </div>
  <nav id="nav"><button data-t="roster" class="on">編排名單</button><button data-t="students">學生名冊</button><button data-t="settings">路線設定</button></nav>
 </div>
@@ -491,7 +492,8 @@ renderAll();
 /* 放大字體，方便閱讀 */
 .top{flex-direction:column;align-items:center;text-align:center;gap:14px}
 .top>div:first-child{display:flex;flex-direction:column;align-items:center}
-.gs{width:100%;margin-right:0!important;flex:none!important}
+.wkbar .gs{margin:0 0 0 auto!important;flex:1 1 360px;max-width:640px}
+@media(max-width:900px){.wkbar .gs{margin-left:0!important;flex-basis:100%}}
 h1{font-size:clamp(38px,5vw,60px)}
 .gs{max-width:640px;flex:1 1 420px}
 .gs input{font-size:20px;min-height:58px;padding-left:22px;border-width:2.5px}
