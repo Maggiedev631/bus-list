@@ -96,7 +96,7 @@ main{max-width:1680px;margin:0 auto;padding:16px}
 </style>
 <main>
 <section id="v-roster">
- <div class="ptb"><b>列印／下載</b><button class="pri" id="pday">列印這一天</button><button class="pri" id="pweek">列印整週</button><button id="dxlsx">下載 Excel</button><span class="mute" id="dmsg">按下直接跳出列印（A4 直式，一天一頁）</span></div>
+ <div class="ptb"><b>列印／下載</b><button class="pri" id="pday">列印這一天</button><button class="pri" id="pweek">列印整週</button><button id="fday">下載這一天 PDF</button><button id="fweek">下載整週 PDF</button><span class="mute" id="dmsg">按下直接跳出列印（A4 直式，一天一頁）</span></div>
  <div class="days" id="days"></div>
  <div id="emptyw" class="empty" hidden><div><b>這一週還沒有名單。</b><div class="mute">每週變動不大，建議先從上一週複製，再修改有變的學生。</div></div><button class="pri" id="ecopy">從上週複製</button></div>
  <div id="seedbox" class="empty" hidden><div><b>資料庫還是空的。</b><div class="mute">第一次使用，按右邊選擇 Maggie 給的「初始資料」.json 檔，把學生名冊和 12/14 這週名單匯入。</div></div><button class="pri" id="seedgo">匯入初始名單</button></div>
@@ -383,22 +383,26 @@ function gridHTML(n){
  const t=new Date();
  return '<div class="ph"><h1>放學搭車名單</h1><div class="dt">'+esc(rocDate(n))+'</div></div>'+blocks+'<div class="ft"><span><b>請假：</b>'+(lvNames.length?esc(lvNames.join('、')):'無')+'</span><span>製表日期：'+(t.getFullYear()-1911)+'/'+(t.getMonth()+1)+'/'+t.getDate()+'</span></div>'}
 const PCSS='.pg{width:190mm;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",sans-serif;color:#000;background:#fff}.ph{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.5pt solid #000;padding-bottom:5px;margin-bottom:10px}.ph h1{font-size:21pt;margin:0;letter-spacing:.2em;font-weight:900}.ph .dt{font-size:13pt;font-weight:700}.sb{margin-bottom:8px}.slot{color:#000;font-weight:700;font-size:13pt;letter-spacing:.08em;padding:1px 2px 2px;margin-bottom:4px;border-bottom:1.2pt solid #000}.cars{display:flex;gap:4mm;align-items:flex-start;padding-right:1px}.cb{min-width:0;padding:1px}.pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--fs,12pt);border:1pt solid #444}.pt td{border:.6pt solid #777;padding:0 3px;height:var(--rh,26px);line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden}.pt .car{background:#f3f3f3;font-weight:700;text-align:center;font-size:12pt;height:24px;border-bottom:.6pt solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pt .stop{background:#fff;font-weight:700;font-size:10pt;text-align:center;height:22px;border-bottom:1pt solid #444;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pt i{display:inline-block;width:9pt;height:9pt;border:1pt solid #000;margin-right:3px;vertical-align:-1pt}.pt .memo{text-align:left;font-size:11pt;white-space:normal;height:24px;padding:4px 5px;border-top:1pt solid #444}.ft{display:flex;justify-content:space-between;gap:12px;font-size:10.5pt;margin-top:2px}';
-function printDays(days){const fit='function fit(){var r=document.getElementById("ruler"),H=r.offsetHeight-4,W=r.offsetWidth;document.querySelectorAll(".pg").forEach(function(p){p.style.zoom=1;var fs=12,rh=26;while(p.scrollHeight>H&&fs>10){if(rh>21)rh-=0.5;else fs-=0.25;p.style.setProperty("--fs",fs+"pt");p.style.setProperty("--rh",rh+"px");}if(p.scrollHeight>H){var z=H/p.scrollHeight*0.98;p.style.zoom=z;var k=0;while(p.getBoundingClientRect().height>H&&k++<20){z*=0.98;p.style.zoom=z;}return;}var n=0;p.querySelectorAll(".sb").forEach(function(b){var t=b.querySelector("table");if(t)n+=t.querySelectorAll("tr.nr").length;});if(!n)return;var add=(H-p.scrollHeight)*0.97/n;p.querySelectorAll("tr.nr").forEach(function(tr){tr.style.height=(tr.getBoundingClientRect().height+add)+"px";});var k=0;while(p.scrollHeight>H&&k++<30){p.querySelectorAll("tr.nr").forEach(function(tr){tr.style.height=(parseFloat(tr.style.height)-1)+"px";});}});}';
+function buildHTML(days){const fit='function fit(){var r=document.getElementById("ruler"),H=r.offsetHeight-4,W=r.offsetWidth;document.querySelectorAll(".pg").forEach(function(p){p.style.zoom=1;var fs=12,rh=26;while(p.scrollHeight>H&&fs>10){if(rh>21)rh-=0.5;else fs-=0.25;p.style.setProperty("--fs",fs+"pt");p.style.setProperty("--rh",rh+"px");}if(p.scrollHeight>H){var z=H/p.scrollHeight*0.98;p.style.zoom=z;var k=0;while(p.getBoundingClientRect().height>H&&k++<20){z*=0.98;p.style.zoom=z;}return;}var n=0;p.querySelectorAll(".sb").forEach(function(b){var t=b.querySelector("table");if(t)n+=t.querySelectorAll("tr.nr").length;});if(!n)return;var add=(H-p.scrollHeight)*0.97/n;p.querySelectorAll("tr.nr").forEach(function(tr){tr.style.height=(tr.getBoundingClientRect().height+add)+"px";});var k=0;while(p.scrollHeight>H&&k++<30){p.querySelectorAll("tr.nr").forEach(function(tr){tr.style.height=(parseFloat(tr.style.height)-1)+"px";});}});}';
  const html='<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>放學搭車名單 '+wk+'</title><style>@page{size:A4 portrait;margin:10mm}html,body{margin:0;background:#fff}#ruler{position:absolute;visibility:hidden;width:190mm;height:276mm;top:0;left:0}.pg{page-break-after:always;break-after:page;overflow:hidden}.pg:last-child{page-break-after:auto;break-after:auto}@media screen{body{background:#eee;padding:10px}.pg{margin:0 auto 10px;padding:0;box-shadow:0 0 0 10mm #fff,0 2px 10px 10mm #0002}}'+PCSS+'</style></head><body><div id="ruler"></div>'+days.map(n=>'<div class="pg">'+gridHTML(n)+'</div>').join('')+'<script>'+fit+'window.onload=function(){fit();setTimeout(function(){window.print()},400)}<\/script></body></html>';
- printHTML(html)}
+ return html}
+function printDays(days){printHTML(buildHTML(days))}
+function loadJS(u){return new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function pdfDays(days){const m=$('#dmsg');m.textContent='產生 PDF 中，請稍等…';
+ try{await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}catch(e){m.textContent='PDF 元件載入失敗，請再試一次';return}
+ const html=buildHTML(days).replace('setTimeout(function(){window.print()},400)','0').replace('@media screen{','@media (max-width:1px){');
+ const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;background:#fff';
+ const loaded=new Promise(r=>f.onload=r);f.srcdoc=html;document.body.appendChild(f);
+ try{await loaded;const doc=f.contentDocument;if(doc.fonts&&doc.fonts.ready)await doc.fonts.ready;await new Promise(r=>setTimeout(r,300));
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const pages=[...doc.querySelectorAll('.pg')];
+  for(let i=0;i<pages.length;i++){const c=await html2canvas(pages[i],{scale:2.5,backgroundColor:'#ffffff',windowWidth:doc.documentElement.scrollWidth});let w=190,h=c.height/c.width*190;if(h>277){w=w*277/h;h=277}if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',10+(190-w)/2,10,w,h)}
+  const d=dateOf(days[0]);save('放學搭車名單_'+(days.length===1?(d.getMonth()+1)+'月'+d.getDate()+'日週'+DN[days[0]]:wk+'整週')+'.pdf',pdf.output('blob'))
+ }catch(e){console.error(e);m.textContent='PDF 產生失敗，請再試一次'}finally{f.remove()}}
+$('#fday').onclick=()=>pdfDays([day]);$('#fweek').onclick=()=>pdfDays([1,2,3,4,5]);
 $('#pday').onclick=()=>printDays([day]);$('#pweek').onclick=()=>printDays([1,2,3,4,5]);
 function save(fn,data){const b=data instanceof Blob?data:new Blob([data],{type:'text/html'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},2000);$('#dmsg').textContent='已下載：'+fn}
 function printHTML(html){const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0';f.srcdoc=html;document.body.appendChild(f);setTimeout(()=>f.remove(),120000)}
 function loadXL(){return window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-$('#dxlsx').onclick=async()=>{const m=$('#dmsg');m.textContent='產生 Excel 中…';try{await loadXL()}catch(e){m.textContent='Excel 元件載入失敗，請再試一次';return}
- const wb=new ExcelJS.Workbook();const fills={car:'FFF9D3E3',cB:'FFCFEEF1',cC:'FFFDE0C5',stop:'FFF3F3F3'};const bd={style:'thin',color:{argb:'FF555555'}};
- for(let n=1;n<=5;n++){const g=grid(n);const ws=wb.addWorksheet('放學搭車(週'+DN[n]+')',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}}});
-  ws.columns=Array.from({length:g.N},()=>({width:10}));
-  g.rows.forEach((r,ri)=>{const row=ws.getRow(ri+1);row.height=r[0]&&r[0].t==='title'?28:19;for(let i=0;i<g.N;i++){const c=r[i];if(!c)continue;const cell=row.getCell(i+1);cell.value=c.v;cell.font={name:'Microsoft JhengHei',size:c.t==='title'?16:11,bold:['title','car','stop','leave','slot'].includes(c.t)};cell.alignment={horizontal:['title','memo','leave','slot'].includes(c.t)?'left':'center',vertical:'middle'};
-   if(c.cs>1)ws.mergeCells(ri+1,i+1,ri+1,i+c.cs);
-   if(!['title','leave'].includes(c.t)){for(let j=0;j<(c.cs||1);j++)row.getCell(i+1+j).border={top:bd,left:bd,bottom:bd,right:bd};const f=c.t==='slot'?null:c.t==='car'?'FFF3F3F3':c.t==='stop'?fills.stop:null;if(c.t==='slot')cell.font={name:'Microsoft JhengHei',size:13,bold:true};if(f)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:f}}}
-   i+=(c.cs||1)-1}})}
- const buf=await wb.xlsx.writeBuffer();save('放學搭車名單_'+wk+'.xlsx',new Blob([buf]))};
 
 /* ---------- settings ---------- */
 function renderSettings(){$('#setl').innerHTML=LAY.slots.map((s,i)=>'<div class="sl" data-i="'+i+'"><b>時段 '+(i+1)+'</b><div class="g"><label>名稱<input data-f="label" value="'+esc(s.label)+'"></label>'+s.cars.map(c=>'<label>'+esc(c.c)+' 車站點<input data-c="'+esc(c.c)+'" value="'+esc(c.stops.join(','))+'"></label>').join('')+'</div><div class="g">'+[1,2,3,4,5].map(n=>'<label>週'+DN[n]+'時間（不同才填）<input data-d="'+n+'" value="'+esc((s.dayLabel||{})[n]||'')+'" placeholder="'+esc(s.label)+'"></label>').join('')+'</div></div>').join('')+(layDoc?'':'<p class="mute">目前用的是預設路線。</p>')}
@@ -439,6 +443,10 @@ renderAll();
 
 <style>
 /* 放大字體，方便閱讀 */
+.top{flex-direction:column;align-items:center;text-align:center;gap:14px}
+.top>div:first-child{display:flex;flex-direction:column;align-items:center}
+.gs{width:100%;margin-right:0!important}
+h1{font-size:clamp(38px,5vw,60px)}
 .gs{max-width:640px;flex:1 1 420px}
 .gs input{font-size:20px;min-height:58px;padding-left:22px;border-width:2.5px}
 .gres{top:64px}
