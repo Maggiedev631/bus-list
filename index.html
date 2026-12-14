@@ -33,7 +33,7 @@ input,select,textarea{font-size:16px;border:1.5px solid var(--line);background:v
 
 <style>
 header{padding:22px 16px 0}
-.hin{max-width:1240px;margin:0 auto;position:relative}
+.hin{max-width:1680px;margin:0 auto;position:relative}
 .route{position:absolute;right:0;top:-10px;width:340px;pointer-events:none}
 @media(max-width:700px){.route{opacity:.35;width:240px}}
 h1{margin:0;font-size:clamp(30px,4.5vw,46px);line-height:1.05;font-weight:700;display:inline-block;position:relative;padding:0 10px;z-index:0}
@@ -57,7 +57,7 @@ nav button.on{background:var(--mgs);color:var(--ink);font-weight:700}
 <div class="hin">
  <div class="top">
   <div><h1>放學搭車名單</h1><div id="status">請先登入</div><div class="mute" style="margin-top:4px"><span id="who"></span> <button id="logout" hidden style="min-height:32px;padding:0 10px;font-size:14px">登出</button></div></div>
-  <div class="gs"><input id="gq" type="search" placeholder="搜尋學生：看他搭哪一車、改備註" autocomplete="off"><div id="gres" class="gres" hidden></div></div>
+  <div class="gs"><input id="gq" type="search" placeholder="搜尋學生：看他搭哪一車、改備註" name="search_q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><div id="gres" class="gres" hidden></div></div>
  </div>
  <div class="wkbar">
   <button id="wprev" aria-label="上一週">◀</button><span class="lbl" id="wlbl"></span><button id="wnext" aria-label="下一週">▶</button>
@@ -68,7 +68,7 @@ nav button.on{background:var(--mgs);color:var(--ink);font-weight:700}
 </header>
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:16px}
+main{max-width:1680px;margin:0 auto;padding:16px}
 .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:18px}
 .days button{min-height:84px;background:var(--card);border:2px solid var(--line);border-radius:14px;font-size:clamp(20px,2.6vw,28px);font-weight:700;padding:6px 4px}.days button:hover{border-color:var(--mg)}
 .days button.on{background:var(--mg);color:#fff;border-color:var(--mg);transform:rotate(-1.5deg)}
@@ -118,7 +118,7 @@ table.st tr.r:hover td{background:var(--mgs)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <section id="v-students" hidden>
- <div class="tb"><input id="sq" type="search" placeholder="搜尋名字或備註"><select id="sstop"><option value="">全部站點</option></select><label class="mute" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sinact" style="min-height:auto">顯示停搭</label><button class="pri" id="snew">＋ 新增學生</button></div>
+ <div class="tb"><input id="sq" type="search" placeholder="搜尋名字或備註" name="search_s" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><select id="sstop"><option value="">全部站點</option></select><label class="mute" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sinact" style="min-height:auto">顯示停搭</label><button class="pri" id="snew">＋ 新增學生</button></div>
  <table class="st stack"><thead><tr><th>學生</th><th>常用站點</th><th>本週搭車</th><th>備註</th></tr></thead><tbody id="slist"></tbody></table>
 </section>
 
@@ -257,7 +257,7 @@ const checkedDays=root=>[...root.querySelectorAll('.dck input:checked')].map(x=>
 
 function openPicker(key){
  const st=key.split('|')[2];const sel=new Set();
- openD('<h3>加入學生</h3><div class="mute">週'+DN[day]+' · '+esc(keyLabel(key))+'</div><label class="f">套用到哪幾天'+dayChecks([day])+'</label><input id="pq" type="search" placeholder="搜尋名字" style="width:100%;margin-top:10px" autofocus><div class="plist" id="pl"></div><div class="row"><button id="pnew">＋ 新學生</button><span style="flex:1"></span><button id="pc">取消</button><button class="pri" id="pok">加入</button></div>');
+ openD('<h3>加入學生</h3><div class="mute">週'+DN[day]+' · '+esc(keyLabel(key))+'</div><label class="f">套用到哪幾天'+dayChecks([day])+'</label><input id="pq" type="search" placeholder="搜尋名字" name="search_p" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox" style="width:100%;margin-top:10px" autofocus><div class="plist" id="pl"></div><div class="row"><button id="pnew">＋ 新學生</button><span style="flex:1"></span><button id="pc">取消</button><button class="pri" id="pok">加入</button></div>');
  const draw=()=>{const v=$('#pq').value.trim();const inCell=new Set(cellsOf(day)[key]||[]);const sk=key.split('|')[0];
   const list=Object.entries(S).filter(([id,s])=>s.active!==false&&!inCell.has(id)&&(!v||s.name.includes(v)||(s.tag||'').includes(v))).sort((a,b)=>a[1].name.localeCompare(b[1].name,'zh-Hant'));
   const g1=list.filter(([id,s])=>(s.stops||[]).includes(st)),g2=list.filter(([id,s])=>!(s.stops||[]).includes(st));
@@ -439,10 +439,13 @@ renderAll();
 
 <style>
 /* 放大字體，方便閱讀 */
+.gs{max-width:640px;flex:1 1 420px}
+.gs input{font-size:20px;min-height:58px;padding-left:22px;border-width:2.5px}
+.gres{top:64px}
+.gres button{font-size:18px;min-height:56px}
 body{font-size:19px}
 .mute{font-size:16px;color:#7a6559}
 #status{font-size:16px}
-.gs input{font-size:18px;min-height:48px}
 .wkbar .lbl{font-size:24px}
 .wkbar button,.ptb button{font-size:18px;min-height:48px;padding:0 18px}
 .ptb b{font-size:19px}
