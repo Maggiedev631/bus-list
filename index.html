@@ -277,10 +277,10 @@ function keyOptions(cur,n){return LAY.slots.map(s=>'<optgroup label="'+esc(slabe
 function openChip(id,key){
  const s=S[id];if(!s)return;const lv=onLeave(id,day);
  openD('<h3>'+esc(nm(id))+'</h3><div class="mute">週'+DN[day]+' · '+esc(keyLabel(key))+'</div>'+(lv?'<p style="color:var(--red)">這天請假'+(lv.reason?'：'+esc(lv.reason):'')+'</p>':'')+(s.note?'<p>備註：'+esc(s.note)+'</p>':'')+
- '<label class="f">這天上誰的美語課（老師代號）<input id="tcode" value="'+esc(codeOf(id,day))+'" placeholder="例：M" style="width:9em"></label><label class="f">改到<select id="mto">'+keyOptions(key,day)+'</select></label><label class="f">套用到'+dayChecks([day])+'</label><div class="row"><button class="pri" id="mv">移過去</button></div>'+
+ '<label class="f">這天上誰的美語課（老師代號）</label><div class="row" style="margin-top:4px"><input id="tcode" value="'+esc(codeOf(id,day))+'" placeholder="例：M" style="width:9em" autocomplete="off"><button class="pri" id="tsave">儲存代號</button><span class="mute" id="tmsg"></span></div><label class="f">改到<select id="mto">'+keyOptions(key,day)+'</select></label><label class="f">套用到'+dayChecks([day])+'</label><div class="row"><button class="pri" id="mv">移過去</button></div>'+
  '<div class="row"><button class="danger" id="rm1">這天不搭這班</button><button class="danger" id="rmw">整週都移除這個位置</button><span style="flex:1"></span><button id="op">學生資料</button><button id="cl">關閉</button></div>');
  $('#cl').onclick=closeD;$('#op').onclick=()=>openStudent(id);
- $('#tcode').onchange=e=>{setCode(id,day,e.target.value.trim());toast('已記錄週'+DN[day]+'美語老師：'+(e.target.value.trim()||'無'))};
+ const tsv=()=>{const v=$('#tcode').value.trim();if(v===codeOf(id,day)){$('#tmsg').textContent='已儲存';return}setCode(id,day,v);$('#tmsg').textContent='✓ 已儲存週'+DN[day]+'：'+(v||'無')};$('#tsave').onclick=tsv;$('#tcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tsv()}};$('#tcode').onchange=tsv;
  const rm=days=>{const m={};days.forEach(n=>{const a=cellsOf(n)[key];if(a&&a.includes(id))m[n]={[key]:a.filter(x=>x!==id)}});if(!Object.keys(m).length)return closeD();const u=setCells(m);closeD();toast('已移除 '+s.name,u)};
  $('#rm1').onclick=()=>rm([day]);$('#rmw').onclick=()=>rm([1,2,3,4,5]);
  $('#mv').onclick=()=>{const to=$('#mto').value;const days=checkedDays($('#dlg'));if(to===key||!days.length)return closeD();const m={};days.forEach(n=>{const c=cellsOf(n);m[n]={};if((c[key]||[]).includes(id))m[n][key]=c[key].filter(x=>x!==id);const b=[...(c[to]||[])];if(!b.includes(id))b.push(id);m[n][to]=b});const u=setCells(m);closeD();toast(s.name+' 已改到 '+keyLabel(to),u)};
