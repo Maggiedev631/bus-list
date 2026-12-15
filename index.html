@@ -9,6 +9,8 @@
 window.FIREBASE_CONFIG={apiKey:"AIzaSyCMLopKavGeDAZn3fQH12oCQarA8FgbP1k",authDomain:"gradeb-a367f.firebaseapp.com",projectId:"gradeb-a367f",storageBucket:"gradeb-a367f.firebasestorage.app",messagingSenderId:"397670471065",appId:"1:397670471065:web:d858f94c57b707f127af08"};
 /* 可以修改名單的人（Google 帳號） */
 window.EDITORS={"choilai6829@gmail.com":"Maggie","keek34578@gmail.com":"意晴","a0987647796@gmail.com":"珈銘"};
+/* 三台車的司機：email 填他們的 Google 帳號，就能登入看自己的行程（只能看、點名） */
+window.DRIVERS={A:{name:"許大哥",email:""},B:{name:"邱大哥",email:""},C:{name:"珈銘",email:"a0987647796@gmail.com"}};
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -64,7 +66,7 @@ nav button.on{background:var(--mgs);color:var(--ink);font-weight:700}
   <button id="wthis">本週</button><button id="wcopy">從上週複製</button>
   <div class="gs"><input id="gq" type="search" placeholder="搜尋學生：看他搭哪一車、改備註" name="search_q" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><div id="gres" class="gres" hidden></div></div>
  </div>
- <nav id="nav"><button data-t="roster" class="on">編排名單</button><button data-t="students">學生名冊</button><button data-t="settings">路線設定</button></nav>
+ <nav id="nav"><button data-t="roster" class="on">編排名單</button><button data-t="students">學生名冊</button><button data-t="driver">司機行程</button><button data-t="settings">路線設定</button></nav>
 </div>
 </header>
 
@@ -118,6 +120,11 @@ table.st tr.r:hover td{background:var(--mgs)}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<section id="v-driver" hidden>
+ <div class="dcar" id="dcar"></div>
+ <div class="days" id="ddays"></div>
+ <div id="dview"></div>
+</section>
 <section id="v-students" hidden>
  <div class="tb"><input id="sq" type="search" placeholder="搜尋名字或備註" name="search_s" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-autocomplete="list" role="searchbox"><select id="sstop"><option value="">全部站點</option></select><label class="mute" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sinact" style="min-height:auto">顯示停搭</label><button class="pri" id="snew">＋ 新增學生</button></div>
  <table class="st stack"><thead><tr><th>學生</th><th>常用站點</th><th>本週搭車</th><th>備註</th></tr></thead><tbody id="slist"></tbody></table>
@@ -189,7 +196,7 @@ let db=null,S={},L={},LAY=DEF,layDoc=false,W=null,wkExists=false,wkLoaded=false,
 const mon=d=>{const x=new Date(d);const w=x.getDay();x.setDate(x.getDate()+(w===0?1:w===6?2:1-w));return x};
 let wk=ymd(mon(new Date()));
 let day=(()=>{const w=new Date().getDay();return w>=1&&w<=5?w:1})();
-let tab='roster';
+let tab='roster',ATT={},ROLE='editor',MYCAR=null,dcar='A',unA=null;
 const dateOf=n=>{const d=parse(wk);d.setDate(d.getDate()+n-1);return d};
 const md=n=>{const d=dateOf(n);return (d.getMonth()+1)+'/'+d.getDate()};
 const slabel=(s,n)=>(s.dayLabel&&s.dayLabel[n])||s.label;
@@ -226,7 +233,7 @@ function shiftWeek(d){const x=parse(wk);x.setDate(x.getDate()+d);wk=ymd(x);subWe
 $('#wprev').onclick=()=>shiftWeek(-7);$('#wnext').onclick=()=>shiftWeek(7);$('#wthis').onclick=()=>{wk=ymd(mon(new Date()));subWeek();renderAll()};
 async function copyPrev(){if(!db)return;const go=async()=>{try{const s=await db.collection('roster_weeks').where('wk','<',wk).orderBy('wk','desc').limit(1).get();if(s.empty){toast('找不到之前的名單');return}const src=s.docs[0].data();const data={wk};for(let n=1;n<=5;n++)data['d'+n]=JSON.parse(JSON.stringify(src['d'+n]||{}));const w=wk;await q(()=>db.doc('roster_weeks/'+w).set(data));wkExists=true;toast('已複製 '+src.wk+' 那週的名單，請修改有變動的學生')}catch(e){console.error(e);toast('複製失敗，請再試一次')}};const has=[1,2,3,4,5].some(n=>Object.values(cellsOf(n)).some(a=>a.length));if(has)ask('這週已經有名單，複製上週會整個覆蓋掉，確定嗎？',go);else go()}
 $('#wcopy').onclick=copyPrev;$('#ecopy').onclick=copyPrev;
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;for(const x of $('#nav').children)x.classList.toggle('on',x===b);for(const t of['roster','students','settings'])$('#v-'+t).hidden=t!==tab;renderAll()};
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;for(const x of $('#nav').children)x.classList.toggle('on',x===b);for(const t of['roster','students','settings','driver'])$('#v-'+t).hidden=t!==tab;renderAll()};
 
 /* global search */
 $('#gq').addEventListener('input',()=>{const v=$('#gq').value.trim();const r=$('#gres');if(!v){r.hidden=true;return}const m=Object.entries(S).filter(([id,s])=>(s.name+(s.tag||'')+(s.note||'')).includes(v)).slice(0,12);r.innerHTML=m.length?m.map(([id,s])=>{const t=[1,2,3,4,5].map(n=>assigns(id,n).length?DN[n]:'').join('');return '<button data-id="'+esc(id)+'"><b>'+esc(nm(id))+'</b> <span class="mute">'+esc((s.stops||[]).join('、'))+(t?' · 本週：'+esc(t):' · 本週沒排')+'</span></button>'}).join(''):'<div class="mute" style="padding:10px 14px">找不到「'+esc(v)+'」</div>';r.hidden=false});
@@ -236,7 +243,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('.gs'))$('#gres').hid
 /* ---------- roster ---------- */
 function renderDays(){$('#days').innerHTML=[1,2,3,4,5].map(n=>{const c=Object.values(cellsOf(n)).reduce((a,x)=>a+x.length,0);return '<button data-d="'+n+'" class="'+(n===day?'on':'')+'">週'+DN[n]+'<small>'+md(n)+' · '+c+'人次</small></button>'}).join('')}
 $('#days').onclick=e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;renderRoster();renderDays()};
-function chip(id,key,dupSet){const s=S[id];if(!s)return '';const lv=onLeave(id,day);return '<button class="chip'+(lv?' off':'')+(dupSet.has(id)?' dup':'')+'" data-id="'+esc(id)+'" data-key="'+esc(key)+'"><span>'+esc(s.name)+(codeOf(id,day)?' <span class="tag" title="美語老師">'+esc(codeOf(id,day))+'</span>':'')+(s.note?' <span class="nt" title="'+esc(s.note)+'">✎</span>':'')+'</span>'+(lv?'<span class="lv">假</span>':'')+'</button>'}
+const isHere=(id,key,n)=>!!(ATT[n]||{})[key.split('|')[0]+'|'+id];
+function toggleAtt(id,key,n){if(!db)return;const k=key.split('|')[0]+'|'+id,d=ymd(dateOf(n)),v=!isHere(id,key,n);(ATT[n]=ATT[n]||{})[k]=v;renderAll();q(()=>db.doc('roster_att/'+d).set({wk,m:{[k]:v}},{merge:true}))}
+function chip(id,key,dupSet,n){n=n||day;const s=S[id];if(!s)return '';const lv=onLeave(id,n),ok=!lv&&isHere(id,key,n);return '<div class="chip'+(lv?' off':'')+(dupSet&&dupSet.has(id)?' dup':'')+(ok?' here':'')+'"><button class="ck" data-id="'+esc(id)+'" data-key="'+esc(key)+'" data-n="'+n+'" aria-pressed="'+ok+'"'+(lv?' disabled':'')+'><span>'+(ok?'<b class="okm">✓</b> ':'')+esc(s.name)+(codeOf(id,n)?' <span class="tag" title="美語老師">'+esc(codeOf(id,n))+'</span>':'')+(s.note?' <span class="nt" title="'+esc(s.note)+'">✎</span>':'')+'</span>'+(lv?'<span class="lv">假</span>':'')+'</button>'+(ROLE==='editor'?'<button class="mn" data-id="'+esc(id)+'" data-key="'+esc(key)+'" aria-label="更多">⋯</button>':'')+'</div>'}
 function renderRoster(){
  const ae=document.activeElement,amk=ae&&ae.classList&&ae.classList.contains('memo')?ae.dataset.mk:null,av=amk?ae.value:null;
  const c=cellsOf(day),mm=DD(day).memo||{};
@@ -247,10 +256,10 @@ function renderRoster(){
   const dup=new Set(Object.keys(cnt).filter(k=>cnt[k]>1));
   return '<section class="slot"><h2>'+esc(slabel(sl,day))+' <span class="mute">'+Object.keys(cnt).filter(id=>S[id]).length+' 人</span></h2><div class="cars">'+sl.cars.map(cr=>{
    const mk=sl.k+'|'+cr.c;const n=(sl.pick?[...cr.stops,'家接']:cr.stops).reduce((a,st)=>a+(c[sl.k+'|'+cr.c+'|'+st]||[]).filter(id=>S[id]).length,0);
-   return '<div class="car car'+esc(cr.c)+'"><div class="carh"><span>'+esc(cr.c)+' 車</span><span>'+n+' 人</span></div><div class="stops" style="grid-template-columns:repeat('+cr.stops.length+',minmax(0,1fr))">'+cr.stops.map(st=>{const k=sl.k+'|'+cr.c+'|'+st;return '<div class="stop"><div class="sth">'+esc(st)+'</div>'+(c[k]||[]).map(id=>chip(id,k,dup)).join('')+'<button class="add" data-key="'+esc(k)+'" aria-label="加入學生到'+esc(st)+'">＋</button></div>'}).join('')+'</div>'+(sl.pick?(()=>{const k=sl.k+'|'+cr.c+'|家接';return '<div class="pick"><span class="pkh">'+esc(tOf(sl,day))+' 家裡接</span>'+(c[k]||[]).map(id=>chip(id,k,dup)).join('')+'<button class="add" data-key="'+esc(k)+'" aria-label="加入家裡接">＋</button></div>'})():'')+'</div>'}).join('')+'</div></section>'}).join('');
+   const here=(sl.pick?[...cr.stops,'家接']:cr.stops).reduce((a,st)=>a+(c[sl.k+'|'+cr.c+'|'+st]||[]).filter(id=>S[id]&&isHere(id,sl.k+'|x',day)).length,0);return '<div class="car car'+esc(cr.c)+'"><div class="carh"><span>'+esc(cr.c)+' 車 '+esc((window.DRIVERS[cr.c]||{}).name||'')+'</span><span>已到 '+here+' / '+n+' 人</span></div><div class="stops" style="grid-template-columns:repeat('+cr.stops.length+',minmax(0,1fr))">'+cr.stops.map(st=>{const k=sl.k+'|'+cr.c+'|'+st;return '<div class="stop"><div class="sth">'+esc(st)+'</div>'+(c[k]||[]).map(id=>chip(id,k,dup)).join('')+'<button class="add" data-key="'+esc(k)+'" aria-label="加入學生到'+esc(st)+'">＋</button></div>'}).join('')+'</div>'+(sl.pick?(()=>{const k=sl.k+'|'+cr.c+'|家接';return '<div class="pick"><span class="pkh">'+esc(tOf(sl,day))+' 家裡接</span>'+(c[k]||[]).map(id=>chip(id,k,dup)).join('')+'<button class="add" data-key="'+esc(k)+'" aria-label="加入家裡接">＋</button></div>'})():'')+'</div>'}).join('')+'</div></section>'}).join('');
  if(amk){const el=[...document.querySelectorAll('.memo')].find(x=>x.dataset.mk===amk);if(el){el.value=av;el.focus()}}
 }
-$('#roster').addEventListener('click',e=>{const a=e.target.closest('.add');if(a)return openPicker(a.dataset.key);const c=e.target.closest('.chip');if(c)openChip(c.dataset.id,c.dataset.key)});
+$('#roster').addEventListener('click',e=>{const a=e.target.closest('.add');if(a)return openPicker(a.dataset.key);const k=e.target.closest('.ck');if(k)return toggleAtt(k.dataset.id,k.dataset.key,+k.dataset.n);const c=e.target.closest('.mn');if(c)openChip(c.dataset.id,c.dataset.key)});
 $('#roster').addEventListener('change',e=>{const m=e.target.closest('.memo');if(!m)return;writeWeek({['d'+day]:{memo:{[m.dataset.mk]:m.value.trim()}}})});
 
 function dayChecks(sel){return '<div class="dck">'+[1,2,3,4,5].map(n=>'<label><input type="checkbox" value="'+n+'"'+(sel.includes(n)?' checked':'')+'>週'+DN[n]+'</label>').join('')+'</div>'}
@@ -455,10 +464,26 @@ function loadXL(){return window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{
 function renderSettings(){$('#setl').innerHTML=LAY.slots.map((s,i)=>'<div class="sl" data-i="'+i+'"><b>時段 '+(i+1)+'</b><div class="g"><label>名稱<input data-f="label" value="'+esc(s.label)+'"></label>'+s.cars.map(c=>'<label>'+esc(c.c)+' 車站點<input data-c="'+esc(c.c)+'" value="'+esc(c.stops.join(','))+'"></label>').join('')+'</div><div class="g">'+[1,2,3,4,5].map(n=>'<label>週'+DN[n]+'時間（不同才填）<input data-d="'+n+'" value="'+esc((s.dayLabel||{})[n]||'')+'" placeholder="'+esc(s.label)+'"></label>').join('')+'</div></div>').join('')+(layDoc?'':'<p class="mute">目前用的是預設路線。</p>')}
 $('#setsave').onclick=()=>{const slots=[...document.querySelectorAll('#setl .sl')].map(el=>{const o=LAY.slots[+el.dataset.i];const dayLabel={};el.querySelectorAll('[data-d]').forEach(x=>{if(x.value.trim())dayLabel[x.dataset.d]=x.value.trim()});return {k:o.k,pick:!!o.pick,label:el.querySelector('[data-f=label]').value.trim()||o.label,dayLabel,cars:o.cars.map(c=>({c:c.c,stops:el.querySelector('[data-c="'+c.c+'"]').value.split(/[,，、]/).map(x=>x.trim()).filter(Boolean)}))}});q(()=>db.doc('roster_config/layout').set({slots}));LAY={slots};toast('路線設定已儲存');renderAll()};
 
-function renderAll(){renderWeek();if(tab==='roster'){renderDays();renderRoster()}else if(tab==='students')renderStudents();else if(tab==='settings')renderSettings()}
+function renderDriver(){
+ const cars=[...new Set(LAY.slots.flatMap(s=>s.cars.map(x=>x.c)))];if(ROLE==='driver')dcar=MYCAR;
+ $('#dcar').innerHTML=ROLE==='driver'?'':cars.map(cc=>'<button data-c="'+esc(cc)+'" class="dc dc'+esc(cc)+(cc===dcar?' on':'')+'">'+esc(cc)+' 車<small>'+esc((window.DRIVERS[cc]||{}).name||'')+'</small></button>').join('');
+ $('#ddays').innerHTML=[1,2,3,4,5].map(n=>'<button data-d="'+n+'" class="'+(n===day?'on':'')+'">週'+DN[n]+'<small>'+md(n)+'</small></button>').join('');
+ const c=cellsOf(day);let total=0,hereT=0;
+ const secs=LAY.slots.map(sl=>{const cr=sl.cars.find(x=>x.c===dcar);if(!cr)return '';
+  const stops=[...cr.stops.map(st=>({st,k:sl.k+'|'+dcar+'|'+st})),...(sl.pick?[{st:tOf(sl,day)+' 家裡接',k:sl.k+'|'+dcar+'|家接',pk:1}]:[])].map(o=>({...o,ids:(c[o.k]||[]).filter(id=>S[id])})).filter(o=>o.ids.length);
+  if(!stops.length)return '';const ids=stops.flatMap(o=>o.ids),act=ids.filter(id=>!onLeave(id,day)),h=act.filter(id=>isHere(id,sl.k,day)).length;total+=act.length;hereT+=h;
+  return '<section class="dslot"><h3>'+esc(slabel(sl,day))+'<span class="dcnt'+(h===act.length&&act.length?' done':'')+'">已到 '+h+' / '+act.length+'</span></h3>'+stops.map(o=>'<div class="dstop'+(o.pk?' pk':'')+'"><div class="dsn">'+esc(o.st)+'</div><div class="dnames">'+o.ids.map(id=>chip(id,o.k,null,day)).join('')+'</div></div>').join('')+'</section>'}).join('');
+ const dv=(window.DRIVERS[dcar]||{}).name||'';
+ $('#dview').innerHTML='<div class="dhead"><b>'+esc(dv)+'（'+esc(dcar)+' 車）</b>　週'+DN[day]+' '+md(day)+'　共 '+total+' 人，已到 '+hereT+' 人</div>'+(secs||'<p class="mute" style="font-size:20px">這天 '+esc(dcar)+' 車沒有學生。</p>')+'<p class="mute">點學生名字就是點名（打勾），再點一次取消。請假的學生會劃線。</p>';
+}
+$('#dcar').onclick=e=>{const b=e.target.closest('button');if(!b)return;dcar=b.dataset.c;renderDriver()};
+$('#ddays').onclick=e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;renderDriver()};
+$('#dview').addEventListener('click',e=>{const k=e.target.closest('.ck');if(k)toggleAtt(k.dataset.id,k.dataset.key,+k.dataset.n)});
+function renderAll(){renderWeek();if(tab==='driver')renderDriver();else if(tab==='roster'){renderDays();renderRoster()}else if(tab==='students')renderStudents();else if(tab==='settings')renderSettings()}
 
 /* ---------- data ---------- */
-function subWeek(){if(!db)return;if(unW)unW();W=null;wkExists=false;wkLoaded=false;const w=wk;
+function subWeek(){if(!db)return;if(unW)unW();if(unA)unA();ATT={};W=null;wkExists=false;wkLoaded=false;const w=wk;
+ unA=db.collection('roster_att').where('wk','==',w).onSnapshot(s=>{if(w!==wk)return;ATT={};s.docs.forEach(d=>{const n=Math.round((parse(d.id)-parse(w))/864e5)+1;ATT[n]=Object.assign({},(d.data()||{}).m)});renderAll()},e=>console.error(e));
  unW=db.doc('roster_weeks/'+w).onSnapshot(s=>{if(w!==wk)return;W=s.exists?s.data():null;if(!s.metadata.fromCache){wkLoaded=true;wkExists=s.exists}else if(s.exists){wkExists=true;wkLoaded=true}if(tab!=='settings')renderAll()},e=>{console.error(e);$('#status').textContent='名單讀取失敗，請重新整理'})}
 renderAll();
 {
@@ -470,8 +495,11 @@ renderAll();
  auth.onAuthStateChanged(u=>{
   if(!u){$('#gate').hidden=false;$('#logout').hidden=true;$('#who').textContent='';return}
   const em=(u.email||'').toLowerCase();$('#logout').hidden=false;
-  if(!window.EDITORS[em]){$('#gate').hidden=false;$('#gmsg').textContent='「'+u.email+'」沒有權限，請用 Maggie、意晴或珈銘的帳號登入。';$('#glogin').textContent='換一個帳號登入';auth.signOut();return}
-  $('#gate').hidden=true;$('#who').textContent=window.EDITORS[em]+'（'+u.email+'）';
+  const dk=Object.keys(window.DRIVERS).find(k=>(window.DRIVERS[k].email||'').toLowerCase()===em);
+  if(!window.EDITORS[em]&&!dk){$('#gate').hidden=false;$('#gmsg').textContent='「'+u.email+'」沒有權限，請用有登記的帳號登入。';$('#glogin').textContent='換一個帳號登入';auth.signOut();return}
+  $('#gate').hidden=true;
+  if(window.EDITORS[em]){ROLE='editor';$('#who').textContent=window.EDITORS[em]+'（'+u.email+'）';if(dk)dcar=dk}
+  else{ROLE='driver';MYCAR=dk;dcar=dk;$('#who').textContent=window.DRIVERS[dk].name+'（'+dk+' 車）';document.body.classList.add('drv');tab='driver';for(const t of['roster','students','settings','driver'])$('#v-'+t).hidden=t!=='driver'}
   if(started)return;started=true;db=fs;
   const tm=setTimeout(()=>$('#status').textContent='連線較慢，資料可能還沒更新…',10000);
   db.collection('roster_students').onSnapshot(s=>{S={};s.docs.forEach(d=>S[d.id]=d.data());if(!s.metadata.fromCache){clearTimeout(tm);stuLoaded=true;$('#status').textContent='已連線 · 學生 '+s.size+' 位 · 修改會自動儲存並同步';$('#seedbox').hidden=s.size>0}renderAll()},e=>{clearTimeout(tm);$('#status').textContent=e.code==='permission-denied'?'沒有讀取權限：請確認 Firebase 規則已加入 roster_ 的設定':'學生資料讀取失敗'});
@@ -490,6 +518,27 @@ renderAll();
 
 <style>
 /* 放大字體，方便閱讀 */
+.chip{padding:0!important;gap:0!important}
+.chip .ck{flex:1;background:none;text-align:start;min-height:44px;padding:4px 10px;font-size:inherit;font-weight:400;display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:8px}
+.chip .ck:disabled{cursor:default;color:inherit}
+.chip .mn{background:none;min-height:44px;padding:0 10px;color:var(--mute);font-size:20px;border-radius:8px}
+.chip.here{background:#d3f0dc!important;box-shadow:inset 0 0 0 2px #46a565}
+.okm{color:#2f8a4c}
+.drv nav,.drv #wcopy,.drv .gs{display:none!important}
+.dcar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.dc{min-height:80px;font-size:26px;font-weight:700;border:2px solid var(--line);background:var(--card)}
+.dc small{display:block;font-size:17px;font-weight:400}
+.dc.on.dcA{background:var(--A)}.dc.on.dcB{background:var(--B)}.dc.on.dcC{background:var(--C)}.dc.on{border-color:var(--ink)}
+.dhead{font-size:22px;margin:4px 0 14px}
+.dslot{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px;box-shadow:2px 3px 0 #eadfce}
+.dslot h3{margin:0 0 10px;font-size:28px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dcnt{font-size:18px;font-weight:400;background:var(--mgs);border-radius:999px;padding:2px 14px}.dcnt.done{background:#d3f0dc}
+.dstop{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px dashed var(--line);align-items:start}
+.dsn{font-weight:700;font-size:20px;padding-top:8px}
+.dstop.pk .dsn{color:var(--mg)}
+.dnames{display:flex;flex-wrap:wrap;gap:8px}
+.dnames .chip{background:var(--Cl);font-size:23px;min-width:7em}
+@media(max-width:600px){.dstop{grid-template-columns:1fr}.dsn{padding-top:0}}
 .top{flex-direction:column;align-items:center;text-align:center;gap:14px}
 .top>div:first-child{display:flex;flex-direction:column;align-items:center}
 .wkbar .gs{margin:0 0 0 auto!important;flex:1 1 360px;max-width:640px}
