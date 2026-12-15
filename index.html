@@ -471,14 +471,14 @@ function renderDriver(){
  const c=cellsOf(day);let total=0,hereT=0;
  const secs=LAY.slots.map(sl=>{const cr=sl.cars.find(x=>x.c===dcar);if(!cr)return '';
   const stops=[...cr.stops.map(st=>({st,k:sl.k+'|'+dcar+'|'+st})),...(sl.pick?[{st:tOf(sl,day)+' 家裡接',k:sl.k+'|'+dcar+'|家接',pk:1}]:[])].map(o=>({...o,ids:(c[o.k]||[]).filter(id=>S[id])})).filter(o=>o.ids.length);
-  if(!stops.length)return '';const ids=stops.flatMap(o=>o.ids),act=ids.filter(id=>!onLeave(id,day)),h=act.filter(id=>isHere(id,sl.k,day)).length;total+=act.length;hereT+=h;
-  return '<section class="dslot"><h3>'+esc(slabel(sl,day))+'<span class="dcnt'+(h===act.length&&act.length?' done':'')+'">已到 '+h+' / '+act.length+'</span></h3>'+stops.map(o=>'<div class="dstop'+(o.pk?' pk':'')+'"><div class="dsn">'+esc(o.st)+'</div><div class="dnames">'+o.ids.map(id=>chip(id,o.k,null,day)).join('')+'</div></div>').join('')+'</section>'}).join('');
+  if(!stops.length)return '';const ids=stops.flatMap(o=>o.ids),act=ids.filter(id=>!onLeave(id,day));total+=act.length;
+  const tag=id=>{const lv=onLeave(id,day),cd=codeOf(id,day);return '<span class="dn'+(lv?' off':'')+'">'+esc(S[id].name)+(cd?' <span class="tag">'+esc(cd)+'</span>':'')+(lv?' <span class="lv">請假</span>':'')+'</span>'};
+  return '<section class="dslot"><h3>'+esc(slabel(sl,day))+'<span class="dcnt">'+act.length+' 人</span></h3>'+stops.map(o=>'<div class="dstop'+(o.pk?' pk':'')+'"><div class="dsn">'+esc(o.st)+'</div><div class="dnames">'+o.ids.map(tag).join('')+'</div></div>').join('')+'</section>'}).join('');
  const dv=(window.DRIVERS[dcar]||{}).name||'';
- $('#dview').innerHTML='<div class="dhead"><b>'+esc(dv)+'（'+esc(dcar)+' 車）</b>　週'+DN[day]+' '+md(day)+'　共 '+total+' 人，已到 '+hereT+' 人</div>'+(secs||'<p class="mute" style="font-size:20px">這天 '+esc(dcar)+' 車沒有學生。</p>')+'<p class="mute">點學生名字就是點名（打勾），再點一次取消。請假的學生會劃線。</p>';
+ $('#dview').innerHTML='<div class="dhead"><b>'+esc(dv)+'（'+esc(dcar)+' 車）</b>　週'+DN[day]+' '+md(day)+'　共 '+total+' 人</div>'+(secs||'<p class="mute" style="font-size:20px">這天 '+esc(dcar)+' 車沒有學生。</p>')+'<p class="mute">請假的學生會劃線。名單有變動時這裡會自動更新。</p>';
 }
 $('#dcar').onclick=e=>{const b=e.target.closest('button');if(!b)return;dcar=b.dataset.c;renderDriver()};
 $('#ddays').onclick=e=>{const b=e.target.closest('button');if(!b)return;day=+b.dataset.d;renderDriver()};
-$('#dview').addEventListener('click',e=>{const k=e.target.closest('.ck');if(k)toggleAtt(k.dataset.id,k.dataset.key,+k.dataset.n)});
 function renderAll(){renderWeek();if(tab==='driver')renderDriver();else if(tab==='roster'){renderDays();renderRoster()}else if(tab==='students')renderStudents();else if(tab==='settings')renderSettings()}
 
 /* ---------- data ---------- */
@@ -537,7 +537,7 @@ renderAll();
 .dsn{font-weight:700;font-size:20px;padding-top:8px}
 .dstop.pk .dsn{color:var(--mg)}
 .dnames{display:flex;flex-wrap:wrap;gap:8px}
-.dnames .chip{background:var(--Cl);font-size:23px;min-width:7em}
+.dn{background:var(--Cl);font-size:24px;padding:6px 14px;border-radius:8px;min-width:6em}.dn.off{text-decoration:line-through;opacity:.55}.dn .lv{font-size:15px;color:var(--red);font-weight:700}
 @media(max-width:600px){.dstop{grid-template-columns:1fr}.dsn{padding-top:0}}
 .top{flex-direction:column;align-items:center;text-align:center;gap:14px}
 .top>div:first-child{display:flex;flex-direction:column;align-items:center}
